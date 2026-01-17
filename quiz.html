@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初級帆船航行 (ASA 101) 模擬測驗</title>
+<style>
+:root {
+--primary-color: #005f9e; /* 海洋藍 */
+--secondary-color: #f0f8ff;
+--correct-color: #28a745;
+--wrong-color: #dc3545;
+}
+
+body {
+font-family: "Microsoft JhengHei", Arial, sans-serif;
+background-color: #eef2f5;
+margin: 0;
+padding: 20px;
+display: flex;
+justify-content: center;
+align-items: center;
+min-height: 100vh;
+}
+
+.quiz-container {
+background-color: white;
+border-radius: 10px;
+box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+width: 100%;
+max-width: 600px;
+padding: 30px;
+position: relative;
+}
+
+h1 {
+color: var(--primary-color);
+text-align: center;
+font-size: 24px;
+margin-bottom: 20px;
+border-bottom: 2px solid var(--secondary-color);
+padding-bottom: 10px;
+}
+
+.progress-bar {
+width: 100%;
+height: 10px;
+background-color: #e0e0e0;
+border-radius: 5px;
+margin-bottom: 20px;
+overflow: hidden;
+}
+
+.progress {
+height: 100%;
+background-color: var(--primary-color);
+width: 0%;
+transition: width 0.3s ease;
+}
+
+.question-box {
+font-size: 18px;
+font-weight: bold;
+margin-bottom: 20px;
+line-height: 1.5;
+}
+
+.options-box {
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+
+.option-btn {
+padding: 12px 15px;
+border: 2px solid #ddd;
+border-radius: 8px;
+background: white;
+cursor: pointer;
+font-size: 16px;
+text-align: left;
+transition: all 0.2s;
+}
+
+.option-btn:hover:not([disabled]) {
+background-color: var(--secondary-color);
+border-color: var(--primary-color);
+}
+
+.option-btn.correct {
+background-color: var(--correct-color);
+color: white;
+border-color: var(--correct-color);
+}
+
+.option-btn.wrong {
+background-color: var(--wrong-color);
+color: white;
+border-color: var(--wrong-color);
+}
+
+.feedback {
+margin-top: 15px;
+padding: 10px;
+border-radius: 5px;
+font-size: 14px;
+display: none;
+}
+
+.feedback.show {
+display: block;
+}
+
+.next-btn, .restart-btn {
+margin-top: 20px;
+padding: 12px;
+width: 100%;
+background-color: var(--primary-color);
+color: white;
+border: none;
+border-radius: 8px;
+font-size: 16px;
+cursor: pointer;
+display: none;
+}
+
+.next-btn:hover, .restart-btn:hover {
+background-color: #004471;
+}
+
+.result-box {
+text-align: center;
+display: none;
+}
+
+.score-display {
+font-size: 48px;
+color: var(--primary-color);
+font-weight: bold;
+margin: 20px 0;
+}
+
+.footer {
+margin-top: 20px;
+text-align: center;
+font-size: 12px;
+color: #888;
+}
+
+</style>
+</head>
+<body>
+
+<div class="quiz-container">
+<h1>⛵ 初級帆船航行測驗 (ASA 101)</h1>
+
+<div class="progress-bar">
+<div class="progress" id="progress"></div>
+</div>
+
+<div id="quiz-area">
+<div class="question-box" id="question-text">題目載入中...</div>
+<div class="options-box" id="options-container">
+</div>
+<div class="feedback" id="feedback-text"></div>
+<button class="next-btn" id="next-btn">下一題</button>
+</div>
+
+<div class="result-box" id="result-area">
+<h2>測驗完成！</h2>
+<p>你的得分是：</p>
+<div class="score-display" id="final-score">0 / 100</div>
+<p id="result-comment"></p>
+<button class="restart-btn" onclick="location.reload()">重新測驗</button>
+</div>
+
+<div class="footer">根據您的課堂講義生成</div>
+</div>
+
+<script>
+// 題庫資料：根據講義圖片內容編寫
+const questions = [
+{
+question: "【繩結】哪一種繩結可以用來防止繩索從滑輪或導纜軌中滑出？",
+options: ["平結 (Square Knot)", "雙套結 (Clove Hitch)", "八字結 (Figure Eight)", "稱人結 (Bowline)"],
+answer: 2,
+explanation: "講義第1頁：八字結 (Stopper knot) 可以防止繩索從滑輪或導纜軌中滑出。"
+},
+{
+question: "【避碰規則】當兩艘機動船在相反航向「對遇 (Head-on)」時，應如何行動？",
+options: ["各應向左轉，從他船右舷駛過", "各應向右轉，從他船左舷駛過", "保持原航向加速通過", "大船有優先權，小船讓路"],
+answer: 1,
+explanation: "講義第2頁：對遇局面時，各應向右轉，從他船的左舷駛過。"
+},
+{
+question: "【避碰規則】當一艘帆船正在超越另一艘帆船時，誰是讓路船？",
+options: ["被追越的船", "正在追越的船", "位於上風的船", "位於下風的船"],
+answer: 1,
+explanation: "講義第2頁：任何船隻在追越他船時，應給被追越船讓路。"
+},
+{
+question: "【聲音訊號】短聲五聲代表什麼意思？",
+options: ["我船正在向右轉向", "我船正在向後推進", "我船正在向左轉向", "對他船意圖有懷疑或表示有危險"],
+answer: 3,
+explanation: "講義第2頁：如有碰撞危險或對他船意圖有懷疑，發五聲短聲。"
+},
+{
+question: "【航行術語】「Heading Up (向上)」是指什麼動作？",
+options: ["把船轉向背風去的方向", "把船轉向迎風吹來的方向", "放鬆帆索", "拉緊帆索"],
+answer: 1,
+explanation: "講義第3頁：Heading up 是把船向著風吹來的方向轉向航行。"
+},
+{
+question: "【船體結構】位於船底的鰭狀物，用以提供側向阻力並利用重量維持穩定性的是？",
+options: ["舵 (Rudder)", "桅桿 (Mast)", "龍骨 (Keel)", "船艙 (Cabin)"],
+answer: 2,
+explanation: "講義第5頁：龍骨 (Keel) 連接在船底，其配重重量可提高船的穩定性。"
+},
+{
+question: "【浮標系統】在 B 區（包括台灣、美國），當你「從公海駛入沿航道航行（返港）」時，右舷應該是什麼顏色的浮標？",
+options: ["紅色 (Red)", "綠色 (Green)", "黃色 (Yellow)", "白色 (White)"],
+answer: 0,
+explanation: "講義第6頁：在 B 區，從公海駛入沿航道航行，右舷應是紅色 (Red Right Return)。"
+},
+{
+question: "【安全程序】有人落水 (Man Overboard) 時的第一個動作是什麼？",
+options: ["立刻跳下去救人", "高喊「有人落水」", "把船轉向", "發射信號彈"],
+answer: 1,
+explanation: "講義第4頁：有人落水救援步驟 1：高喊「有人落水」。"
+},
+{
+question: "【帆具名詞】哪一條繩索是用來將帆向上拉升的？",
+options: ["主帆索 (Mainsheet)", "前帆索 (Jib sheet)", "昇帆索 (Halyard)", "後拉索 (Outhaul)"],
+answer: 2,
+explanation: "講義第7頁：昇帆索 (Halyard) 綁在帆頂，利用滑輪，向下拉以昇高帆。"
+},
+{
+question: "【燈光信號】夜間航行時，船的「右舷燈 (Side lights)」是什麼顏色？",
+options: ["紅色", "綠色", "白色", "黃色"],
+answer: 1,
+explanation: "講義第6頁：右舷燈是綠色，左舷燈是紅色。"
+},
+{
+question: "【繩結】哪種繩結適合將繩繫於柱子上，且易結易解？",
+options: ["繫木結 (Round turn and two half hitches)", "平結 (Square knot)", "八字結 (Figure eight)", "稱人結 (Bowline)"],
+answer: 0,
+explanation: "講義第1頁：繫木結把繩繫於柱子上，易結易解。"
+},
+{
+question: "【航行規則】如果看見上風的船而不肯定該船是何舷，則應？",
+options: ["給該船讓路", "加速通過", "鳴笛警告", "保持航向"],
+answer: 0,
+explanation: "講義第2頁：左舷航行的船，如果看見上風的船而不肯定該船是何舷，則應給該船讓路。"
+},
+{
+question: "【船隻部位】船身左側的專用術語是？",
+options: ["Port", "Starboard", "Bow", "Stern"],
+answer: 0,
+explanation: "雖然講義主要用中文，但這屬於基礎知識。左舷 = Port，右舷 = Starboard。"
+},
+{
+question: "【帆的部位】帆的前緣，接近桅桿或鋼索的那一邊稱為？",
+options: ["帆後邊 (Leech)", "帆底邊 (Foot)", "帆前邊 (Luff)", "帆頂 (Head)"],
+answer: 2,
+explanation: "講義第7頁：帆前邊 (Luff)：帆前部，接近桅桿(主帆)或接近前索(前帆)的帆邊。"
+},
+{
+question: "【安全裝備】根據講義，船上每個人都應配備一件什麼？",
+options: ["墨鏡", "航海刀", "救生衣 (PFDs)", "手持無線電"],
+answer: 2,
+explanation: "講義第4頁：船上每個人都應配備一件救生衣。"
+}
+];
+
+let currentQuestionIndex = 0;
+let score = 0;
+
+const quizArea = document.getElementById('quiz-area');
+const resultArea = document.getElementById('result-area');
+const questionText = document.getElementById('question-text');
+const optionsContainer = document.getElementById('options-container');
+const nextBtn = document.getElementById('next-btn');
+const progressEl = document.getElementById('progress');
+const feedbackText = document.getElementById('feedback-text');
+
+function loadQuestion() {
+const currentData = questions[currentQuestionIndex];
+
+// 更新進度條
+const progressPercent = ((currentQuestionIndex) / questions.length) * 100;
+progressEl.style.width = `${progressPercent}%`;
+
+// 顯示題目
+questionText.textContent = `${currentQuestionIndex + 1}. ${currentData.question}`;
+
+// 清空舊選項
+optionsContainer.innerHTML = '';
+feedbackText.className = 'feedback';
+feedbackText.style.display = 'none';
+nextBtn.style.display = 'none';
+
+// 產生選項
+currentData.options.forEach((option, index) => {
+const btn = document.createElement('button');
+btn.className = 'option-btn';
+btn.textContent = option;
+btn.onclick = () => checkAnswer(index, btn);
+optionsContainer.appendChild(btn);
+});
+}
+
+function checkAnswer(selectedIndex, selectedBtn) {
+const currentData = questions[currentQuestionIndex];
+const allBtns = document.querySelectorAll('.option-btn');
+
+// 鎖定所有按鈕
+allBtns.forEach(btn => btn.disabled = true);
+
+if (selectedIndex === currentData.answer) {
+selectedBtn.classList.add('correct');
+feedbackText.textContent = "答對了！ " + currentData.explanation;
+feedbackText.style.backgroundColor = "#d4edda";
+feedbackText.style.color = "#155724";
+score++;
+} else {
+selectedBtn.classList.add('wrong');
+allBtns[currentData.answer].classList.add('correct'); // 顯示正確答案
+feedbackText.textContent = "答錯了。 " + currentData.explanation;
+feedbackText.style.backgroundColor = "#f8d7da";
+feedbackText.style.color = "#721c24";
+}
+
+feedbackText.classList.add('show');
+nextBtn.style.display = 'block';
+}
+
+nextBtn.onclick = () => {
+currentQuestionIndex++;
+if (currentQuestionIndex < questions.length) {
+loadQuestion();
+} else {
+showResult();
+}
+};
+
+function showResult() {
+quizArea.style.display = 'none';
+resultArea.style.display = 'block';
+progressEl.style.width = '100%';
+
+const finalScoreEl = document.getElementById('final-score');
+const commentEl = document.getElementById('result-comment');
+
+const totalScore = Math.round((score / questions.length) * 100);
+finalScoreEl.textContent = `${totalScore} 分`;
+
+if (totalScore === 100) {
+commentEl.textContent = "太厲害了！你是天生的船長！ ⚓";
+} else if (totalScore >= 80) {
+commentEl.textContent = "很棒的成績，準備好出航了！ ⛵";
+} else if (totalScore >= 60) {
+commentEl.textContent = "及格了，但建議再複習一下講義喔。 📖";
+} else {
+commentEl.textContent = "別氣餒，熟讀講義後再來挑戰一次！ 💪";
+}
+}
+
+// 初始化
+loadQuestion();
+
+</script>
+</body>
+</html>

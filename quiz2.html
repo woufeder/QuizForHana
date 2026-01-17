@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初級帆船 (ASA 101) 50題精選測驗</title>
+<style>
+:root {
+--primary-color: #005f9e;
+--secondary-color: #f0f8ff;
+--correct-color: #28a745;
+--wrong-color: #dc3545;
+--text-color: #333;
+}
+
+body {
+font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+background-color: #e3e7eb;
+margin: 0;
+padding: 10px;
+display: flex;
+justify-content: center;
+align-items: flex-start;
+min-height: 100vh;
+}
+
+.quiz-wrapper {
+background-color: white;
+border-radius: 12px;
+box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+width: 100%;
+max-width: 800px;
+padding: 25px;
+margin-top: 20px;
+margin-bottom: 20px;
+}
+
+.header {
+text-align: center;
+margin-bottom: 20px;
+border-bottom: 2px solid #eee;
+padding-bottom: 15px;
+}
+
+h1 {
+color: var(--primary-color);
+margin: 0;
+font-size: 24px;
+}
+
+.stats {
+display: flex;
+justify-content: space-between;
+margin-top: 10px;
+font-size: 14px;
+color: #666;
+}
+
+.progress-container {
+width: 100%;
+background-color: #eee;
+border-radius: 10px;
+height: 8px;
+margin: 15px 0;
+overflow: hidden;
+}
+
+.progress-bar {
+height: 100%;
+background-color: var(--primary-color);
+width: 0%;
+transition: width 0.3s ease;
+}
+
+.question-card {
+margin-bottom: 20px;
+}
+
+.question-text {
+font-size: 19px;
+font-weight: bold;
+color: var(--text-color);
+margin-bottom: 20px;
+line-height: 1.6;
+}
+
+.options-grid {
+display: grid;
+gap: 12px;
+}
+
+.option-btn {
+padding: 15px;
+border: 2px solid #e0e0e0;
+border-radius: 8px;
+background: white;
+cursor: pointer;
+font-size: 16px;
+text-align: left;
+transition: all 0.2s;
+position: relative;
+}
+
+.option-btn:hover:not([disabled]) {
+background-color: var(--secondary-color);
+border-color: var(--primary-color);
+}
+
+.option-btn.correct {
+background-color: #d4edda;
+border-color: var(--correct-color);
+color: #155724;
+}
+
+.option-btn.wrong {
+background-color: #f8d7da;
+border-color: var(--wrong-color);
+color: #721c24;
+}
+
+/* 解說區域 */
+.explanation {
+margin-top: 20px;
+padding: 15px;
+background-color: #fff3cd;
+border-left: 5px solid #ffc107;
+border-radius: 4px;
+display: none; /* 預設隱藏 */
+animation: fadeIn 0.5s;
+}
+
+.explanation.success {
+background-color: #d4edda;
+border-left-color: var(--correct-color);
+}
+
+.explanation.error {
+background-color: #f8d7da;
+border-left-color: var(--wrong-color);
+}
+
+.exp-title {
+font-weight: bold;
+margin-bottom: 5px;
+display: block;
+}
+
+.next-btn {
+margin-top: 25px;
+padding: 15px;
+width: 100%;
+background-color: var(--primary-color);
+color: white;
+border: none;
+border-radius: 8px;
+font-size: 18px;
+font-weight: bold;
+cursor: pointer;
+display: none;
+}
+
+.next-btn:hover {
+background-color: #004a7c;
+}
+
+.result-screen {
+text-align: center;
+display: none;
+padding: 40px 0;
+}
+
+.final-score {
+font-size: 60px;
+font-weight: bold;
+color: var(--primary-color);
+margin: 20px 0;
+}
+
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(10px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+.quiz-wrapper { padding: 15px; }
+.question-text { font-size: 17px; }
+.option-btn { padding: 12px; font-size: 15px; }
+}
+</style>
+</head>
+<body>
+
+<div class="quiz-wrapper">
+<div class="header">
+<h1>⛵ ASA 101 講義全攻略 (50題)</h1>
+<div class="stats">
+<span id="question-count">題目: 1 / 50</span>
+<span id="score-count">得分: 0</span>
+</div>
+<div class="progress-container">
+<div class="progress-bar" id="progress-bar"></div>
+</div>
+</div>
+
+<div id="quiz-content">
+<div class="question-card">
+<div class="question-text" id="question">題目載入中...</div>
+<div class="options-grid" id="options"></div>
+</div>
+
+<div class="explanation" id="explanation">
+<span class="exp-title" id="exp-title"></span>
+<span id="exp-text"></span>
+</div>
+
+<button class="next-btn" id="next-btn" onclick="nextQuestion()">下一題</button>
+</div>
+
+<div class="result-screen" id="result-screen">
+<h2>測驗結束！</h2>
+<p>您的最終成績是</p>
+<div class="final-score" id="final-score">0</div>
+<p id="feedback-msg"></p>
+<button class="next-btn" style="display:block" onclick="location.reload()">重新挑戰 (題目將重新洗牌)</button>
+</div>
+</div>
+
+<script>
+// 50題完整題庫 (根據講義圖片生成)
+const questionData = [
+// --- Page 1: 繩結 ---
+{ q: "哪一種繩結可以用來連接兩條「直徑相同」的繩子？", o: ["雙套結", "平結 (Square knot)", "八字結", "稱人結"], a: 1, exp: "講義P1：平結 (Square knot / Reef knot) 用於連結兩條直徑相同的繩子。" },
+{ q: "哪一種繩結可以防止繩索從滑輪或導纜軌中滑出？", o: ["繫木結", "平結", "八字結 (Figure eight)", "稱人結"], a: 2, exp: "講義P1：八字結 (Stopper knot) 可以防止繩索從滑輪或導纜軌中滑出。" },
+{ q: "把纜繩繫於碼頭或船上的羊角，可以承受拉力的繩結是？", o: ["繫樁結 (Cleat hitch)", "雙套結", "稱人結", "平結"], a: 0, exp: "講義P1：繫樁結 (Cleat hitch) 把纜繩繫於碼頭或船上的羊角，可以承受拉力。" },
+{ q: "用以把船「暫時」繫於樁子上，或把防碰墊綁在船邊的繩結是？", o: ["雙套結 (Clove hitch)", "繫木結", "平結", "八字結"], a: 0, exp: "講義P1：雙套結 (Clove hitch) 用以把船暫時繫於樁子上或綁防碰墊。" },
+{ q: "把繩繁於柱子上，特點是「易結易解」，適合長時間固定的是？", o: ["稱人結", "繫木結 (Round turn and two half hitches)", "平結", "雙套結"], a: 1, exp: "講義P1：繫木結用於把繩繫於柱子上，易結易解。" },
+{ q: "被稱為「繩結之王」，可綁一個小圈，牢固地綁住任何有孔的物體，且容易解開的是？", o: ["八字結", "平結", "雙套結", "稱人結 (Bowline)"], a: 3, exp: "講義P4：稱人結 (Bowline) 可綁一個小圈，牢固地綁住任何有孔物體。" },
+
+// --- Page 2: 避碰規則 ---
+{ q: "兩船「不同舷」航行時，避碰規則為何？", o: ["上風船讓下風船", "下風船讓上風船", "左舷航行的船讓右舷航行的船", "右舷航行的船讓左舷航行的船"], a: 2, exp: "講義P2：兩船不同舷航行時，左舷航行的船應該讓路給右舷航行的船。" },
+{ q: "兩船「同舷」航行時，避碰規則為何？", o: ["上風船應給下風船讓路", "下風船應給上風船讓路", "速度快的讓速度慢的", "小船讓大船"], a: 0, exp: "講義P2：兩船同舷航行時，上風船應給下風船讓路。" },
+{ q: "你是左舷航行的船，看見上風有一艘船，但不確定該船是何舷，你應該？", o: ["保持航向", "加速通過", "給該船讓路", "鳴笛示警"], a: 2, exp: "講義P2：如果不肯定該船是何舷，則應給該船讓路。" },
+{ q: "正在「轉向」的船與正在「航行」的船，誰該讓路？", o: ["正在航行的船", "正在轉向的船", "雙方都需讓路", "看誰比較大"], a: 1, exp: "講義P2：正在轉向的船，應讓路給正在航行的船。" },
+{ q: "機動船在「對遇局面 (Head-on)」時，應如何避碰？", o: ["各向左轉", "各向右轉", "大船讓小船", "保持原航向"], a: 1, exp: "講義P2：對遇局面時，各應向右轉，從他船的左舷駛過。" },
+{ q: "機動船在「交叉相遇」時，如他船在我的右舷（他在我的右邊），我船應該？", o: ["加速通過", "讓路", "保持航向", "鳴笛"], a: 1, exp: "講義P2：他船在我船的右舷，我船應讓路 (避讓右方來車的概念)。" },
+{ q: "任何船隻在「追越」他船時，避碰責任在誰？", o: ["被追越船", "追越船", "上風船", "機動船"], a: 1, exp: "講義P2：任何船隻在追越他船時，應給被追越船讓路。" },
+{ q: "以下哪種船擁有最高的優先權（其他船都要讓它）？", o: ["機動船", "帆船", "失去控制的船", "捕魚的船"], a: 2, exp: "講義P2：優先順序：失去控制 > 操縱受限 > 捕魚 > 帆船 > 機動船。" },
+
+// --- Page 2: 聲音訊號 ---
+{ q: "短聲「一聲」代表什麼？", o: ["我船正在向左轉向", "我船正在向右轉向", "我船正在向後推進", "有碰撞危險"], a: 1, exp: "講義P2：一短聲表示「我船正在向右轉向」。" },
+{ q: "短聲「二聲」代表什麼？", o: ["我船正在向左轉向", "我船正在向右轉向", "我船正在向後推進", "我船意圖不明"], a: 0, exp: "講義P2：二短聲表示「我船正在向左轉向」。" },
+{ q: "短聲「三聲」代表什麼？", o: ["危險", "向左轉", "向右轉", "我船正在向後推進"], a: 3, exp: "講義P2：三短聲表示「我船正在向後推進」。" },
+{ q: "短聲「五聲」代表什麼？", o: ["歡迎", "我船正在倒退", "對他船意圖有懷疑或表示有危險", "請求救援"], a: 2, exp: "講義P2：五聲短聲表示「有碰撞危險時，如對他船意圖有懷疑」。" },
+
+// --- Page 3: 航行技術與術語 ---
+{ q: "「左舷航行 (Port tack)」的定義是？", o: ["風從右邊吹來", "風從左邊吹來", "船向左轉", "帆在左邊"], a: 1, exp: "講義P3：左舷航行是指「風吹向左舷時」的航行方向。" },
+{ q: "把船「向著風吹來的方向」轉向航行，稱為什麼？", o: ["Heading up (向上/迎風)", "Bear away (向下/順風)", "Jibing (順風換舷)", "Tacking (迎風換舷)"], a: 0, exp: "講義P3：Heading up：把船向著風吹來的方向轉向航行。" },
+{ q: "把船「朝著風吹去的方向」轉向航行，稱為什麼？", o: ["Heading up", "Bear away (向下/順風)", "Luffing", "Trim in"], a: 1, exp: "講義P3：Bear away：把船朝著風吹去的方向轉向航行。" },
+{ q: "「拉帆索 (Trim in)」會讓帆？", o: ["向船身中線靠訴", "遠離船身中線", "飄動", "降下來"], a: 0, exp: "講義P3：拉帆索 (Trim in)，帆會向船身中線靠近。" },
+{ q: "帆順著風設置，被風吹得拍動，這種狀態稱為？", o: ["Trim tightly", "Heeling", "Luffing (迎風飄帆)", "Reaching"], a: 2, exp: "講義P3：Luffing：帆順著風設置，被風吹得拍動。" },
+{ q: "在兩船相遇的情況下，應該保持航向和航速的船稱為？", o: ["讓路船 (Give-way)", "直航船 (Stand-on)", "機動船", "追越船"], a: 1, exp: "講義P3：直航船 (Stand-on) 應該保持航向和航速。" },
+
+// --- Page 4: 航行安全 ---
+{ q: "出航前填寫的「出航計劃 (Float plan)」應該交給誰？", o: ["海巡署", "可靠的朋友、家人或船會", "放在船上", "不需要交給任何人"], a: 1, exp: "講義P4：出航計劃應交給可靠的朋友、家人或船會。" },
+{ q: "關於船上的救生衣 (PFDs)，下列敘述何者正確？", o: ["只要有就好", "船上每個人都應配備一件", "只有小孩需要", "只有不會游泳的人需要"], a: 1, exp: "講義P4：船上每個人都應配備一件救生衣。" },
+{ q: "美國規定26尺以下帆船須配備哪種滅火器？", o: ["A-1", "B-1", "C-1", "泡沫滅火器"], a: 1, exp: "講義P4：美國規定須配備一個 B-1 滅火器。" },
+{ q: "關於飲酒航行，下列何者正確？", o: ["喝一點沒關係", "只要不醉倒就好", "嚴重時可致命，建議航行時不可飲酒", "錨泊時可以盡情暢飲"], a: 2, exp: "講義P4：酒精會減低判斷力，故建議航行時不可飲酒。" },
+
+// --- Page 4: 落水救援 (MOB) ---
+{ q: "有人落水 (Crew Overboard) 時，第一個動作是什麼？", o: ["跳下去救人", "高喊「有人落水」", "發射信號彈", "立刻發動引擎"], a: 1, exp: "講義P4：MOB步驟1：高喊「有人落水」。" },
+{ q: "指定一個船員，指著落水者的方向，確保落水者在視線範圍內，這是為了？", o: ["責備他", "方便錄影", "不亦跟丟，持續告知船長方向與距離", "讓他有事做"], a: 2, exp: "講義P4：指定船員指著落水者，不停地向船長報告方向和距離。" },
+{ q: "接近落水者時，船應該採取什麼航向？", o: ["順風航行", "近迎風航行 (Close reach)", "正迎風", "高速衝過去"], a: 1, exp: "講義P4：以近迎風航行 (Close reach) 的角度接近落水者，可在落水者的上風接近。" },
+{ q: "快到落水者時，應該做什麼動作讓船停下？", o: ["急轉彎", "讓主帆迎風飄動 (Luffing)", "拋錨", "倒船"], a: 1, exp: "講義P4：快到時讓主帆迎風飄動，減慢船速至停下。" },
+
+// --- Page 5: 船體結構 ---
+{ q: "連接在船底的鰭狀物，其配重重量可提高船的穩定性，稱為？", o: ["舵 (Rudder)", "龍骨 (Keel)", "船殼 (Hull)", "甲板 (Deck)"], a: 1, exp: "講義P5：龍骨 (Keel) 連接在船底，重量可提高穩定性並提供側面阻力。" },
+{ q: "圍繞甲板的金屬線柵欄，用以防止船員跌落水的是？", o: ["救生索 (Lifelines)", "扶手", "前支索", "側支索"], a: 0, exp: "講義P5：救生索 (Lifelines)：圍繞甲板的金屬線柵欄。" },
+{ q: "舵手駕駛船的空間，通常在船的中間或船尾部分，稱為？", o: ["船艙 (Cabin)", "駕駛艙 (Cockpit)", "甲板", "船首"], a: 1, exp: "講義P5：駕駛艙 (Cockpit) 是舵手駕駛船的空間。" },
+{ q: "船「前部」的位置稱為？", o: ["Stern", "Bow", "Beam", "Port"], a: 1, exp: "講義P5：船艏 (Bow)：船前部的位置。" },
+{ q: "船「後部」的位置稱為？", o: ["Stern", "Bow", "Beam", "Port"], a: 0, exp: "講義P5：船艉 (Stern)：船後部的位置。" },
+{ q: "船身的「最大寬度」稱為？", o: ["長度", "吃水", "船幅 (Beam)", "乾舷"], a: 2, exp: "講義P5：船幅 (Beam)：船身的最大寬度。" },
+
+// --- Page 6: 燈光與浮標 ---
+{ q: "夜間航行時，船的「右舷燈」是什麼顏色？", o: ["紅", "綠", "白", "黃"], a: 1, exp: "講義P6：右舷燈是綠色。" },
+{ q: "夜間航行時，船的「左舷燈」是什麼顏色？", o: ["紅", "綠", "白", "黃"], a: 0, exp: "講義P6：左舷燈是紅色。" },
+{ q: "桅燈 (Masthead light) 的照明角度是多少？", o: ["360度", "135度", "225度", "112.5度"], a: 2, exp: "講義P6：桅燈向前方照明，角度為 225 度。" },
+{ q: "船艉燈 (Stern light) 的照明角度是多少？", o: ["360度", "135度", "225度", "90度"], a: 1, exp: "講義P6：船艉燈向正後方，角度為 135 度。" },
+{ q: "在 B 區（美國/台灣/日本），「從公海駛入沿航道航行（返港）」時，右舷應是什麼顏色的浮標？", o: ["紅色 (Red)", "綠色 (Green)", "黃色", "黑色"], a: 0, exp: "講義P6：B區規則：返港時右舷是紅色 (Red Right Return)。" },
+{ q: "在 B 區，紅色浮標通常是？", o: ["圓柱狀、奇數編號", "圓柱狀有尖頂、雙數編號", "方塊狀、奇數編號", "球狀"], a: 1, exp: "講義P6：紅色浮標 (NUN)：圓柱狀有尖頂，雙數編號。" },
+{ q: "在 B 區，綠色浮標通常是？", o: ["圓柱狀、奇數編號", "尖頂、雙數編號", "三角狀", "紅色"], a: 0, exp: "講義P6：綠色浮標 (CAN)：圓柱狀，奇數編號。" },
+{ q: "紅色和白色相間的浮標代表什麼？", o: ["危險區域", "中央航道浮標 (Mid-channel buoy)", "禁止進入", "淺水區"], a: 1, exp: "講義P6：中央航道浮標是紅白相間。" },
+
+// --- Page 7: 帆具與索具 ---
+{ q: "支持桅桿的鋼索中，位於船「兩側」的是？", o: ["前支索 (Forestay)", "後支索 (Backstay)", "側支索 (Shroud)", "救生索"], a: 2, exp: "講義P7：側支索 (Shroud)：連接桅桿頂到船兩側的金屬索。" },
+{ q: "連接桅桿頂到「船頭」的金屬索是？", o: ["前支索 (Headstay/Forestay)", "後支索", "側支索", "昇帆索"], a: 0, exp: "講義P7：前支索 (Headstay) 連接桅桿頂到船頭。" },
+{ q: "用來調整主帆角度的繩索稱為？", o: ["昇帆索 (Halyard)", "主帆索 (Mainsheet)", "後拉索 (Outhaul)", "支索"], a: 1, exp: "講義P7：主帆索 (Mainsheet) 用以調校主帆的索。" },
+{ q: "綁在帆頂，利用滑輪，向下拉以「昇高」帆的繩索是？", o: ["主帆索", "前帆索", "昇帆索 (Halyard)", "後拉索"], a: 2, exp: "講義P7：昇帆索 (Halyard) 用以昇高帆。" },
+{ q: "用以調整主帆底部橫向拉力，把帆後角延橫桿向後拉的繩索是？", o: ["昇帆索", "主帆索", "後拉索 (Outhaul)", "縮帆索"], a: 2, exp: "講義P7：後拉索 (Outhaul) 用以調整主帆底部橫向拉力。" },
+{ q: "帆的部位中，「帆前角 (Tack)」是指？", o: ["帆頂部", "帆下部、後面(近船艉)的角", "帆下部、前部(近船艏)的角", "帆的中間"], a: 2, exp: "講義P7：帆前角 (Tack)：帆下部，前部(近船艏)的角。" },
+{ q: "帆的部位中，「帆後角 (Clew)」是指？", o: ["帆頂部", "帆下部、後面(近船艉)的角", "帆下部、前部(近船艏)的角", "帆的邊緣"], a: 1, exp: "講義P7：帆後角 (Clew)：帆下部，後面(近船艉)的角。" },
+{ q: "帆的部位中，「帆前邊 (Luff)」是指？", o: ["帆底部邊緣", "帆後部邊緣", "帆前部，接近桅桿或前索的邊", "帆上有支條的地方"], a: 2, exp: "講義P7：帆前邊 (Luff)：帆前部，接近桅桿或前索的邊。" },
+{ q: "帆的部位中，「帆後邊 (Leech)」是指？", o: ["帆底部邊緣", "帆近船艉的邊緣", "帆前部邊緣", "帆頂"], a: 1, exp: "講義P7：帆後邊 (Leech)：帆近船艉的邊緣。" }
+];
+
+let currentQuestionIndex = 0;
+let score = 0;
+let shuffledQuestions = [];
+
+// 洗牌函數
+function shuffleArray(array) {
+for (let i = array.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+[array[i], array[j]] = [array[j], array[i]];
+}
+return array;
+}
+
+function initQuiz() {
+// 複製並打亂題目順序
+shuffledQuestions = shuffleArray([...questionData]);
+currentQuestionIndex = 0;
+score = 0;
+document.getElementById('result-screen').style.display = 'none';
+document.getElementById('quiz-content').style.display = 'block';
+updateStats();
+loadQuestion();
+}
+
+function loadQuestion() {
+const qData = shuffledQuestions[currentQuestionIndex];
+document.getElementById('question').textContent = `${currentQuestionIndex + 1}. ${qData.q}`;
+
+const optionsDiv = document.getElementById('options');
+optionsDiv.innerHTML = '';
+
+// 重置解說區
+const expDiv = document.getElementById('explanation');
+expDiv.style.display = 'none';
+expDiv.className = 'explanation';
+
+document.getElementById('next-btn').style.display = 'none';
+
+// 生成選項
+qData.o.forEach((opt, index) => {
+const btn = document.createElement('button');
+btn.className = 'option-btn';
+btn.textContent = opt;
+btn.onclick = () => checkAnswer(index, btn, qData);
+optionsDiv.appendChild(btn);
+});
+
+// 更新進度條
+const progress = ((currentQuestionIndex) / questionData.length) * 100;
+document.getElementById('progress-bar').style.width = `${progress}%`;
+}
+
+function checkAnswer(selectedIndex, btn, qData) {
+const allBtns = document.querySelectorAll('.option-btn');
+allBtns.forEach(b => b.disabled = true); // 鎖定按鈕
+
+const expDiv = document.getElementById('explanation');
+const expTitle = document.getElementById('exp-title');
+const expText = document.getElementById('exp-text');
+
+expDiv.style.display = 'block';
+expText.textContent = qData.exp;
+
+if (selectedIndex === qData.a) {
+// 答對
+btn.classList.add('correct');
+score++;
+expDiv.classList.add('success');
+expTitle.textContent = "✅ 答對了！";
+} else {
+// 答錯
+btn.classList.add('wrong');
+allBtns[qData.a].classList.add('correct'); // 顯示正確答案
+expDiv.classList.add('error');
+expTitle.textContent = "❌ 答錯了！";
+}
+
+updateStats();
+document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextQuestion() {
+currentQuestionIndex++;
+if (currentQuestionIndex < questionData.length) {
+loadQuestion();
+} else {
+showResults();
+}
+}
+
+function updateStats() {
+document.getElementById('question-count').textContent = `題目: ${currentQuestionIndex + 1} / ${questionData.length}`;
+document.getElementById('score-count').textContent = `得分: ${score}`;
+}
+
+function showResults() {
+document.getElementById('quiz-content').style.display = 'none';
+document.getElementById('result-screen').style.display = 'block';
+document.getElementById('progress-bar').style.width = '100%';
+
+const finalScore = Math.round((score / questionData.length) * 100);
+document.getElementById('final-score').textContent = `${finalScore} 分`;
+
+let msg = "";
+if (finalScore === 100) msg = "太神了！你是天生的船長！⚓🏆";
+else if (finalScore >= 90) msg = "非常優秀！準備好出海了！⛵";
+else if (finalScore >= 80) msg = "很棒！大部分知識都掌握了。🌊";
+else if (finalScore >= 60) msg = "及格邊緣，建議再多複習一下繩結和規則喔。📖";
+else msg = "別氣餒，熟讀講義後再來挑戰！💪";
+
+document.getElementById('feedback-msg').textContent = msg;
+}
+
+// 啟動測驗
+initQuiz();
+
+</script>
+
+</body>
+</html>
