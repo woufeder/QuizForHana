@@ -306,6 +306,9 @@ let currentQuestionIndex = 0;
 let score = 0;
 let shuffledQuestions = [];
 
+// 記錄錯誤題目
+let wrongAnswers = [];
+
 // 洗牌函數
 function shuffleArray(array) {
 for (let i = array.length - 1; i > 0; i--) {
@@ -322,6 +325,7 @@ currentQuestionIndex = 0;
 score = 0;
 document.getElementById('result-screen').style.display = 'none';
 document.getElementById('quiz-content').style.display = 'block';
+	wrongAnswers = [];
 updateStats();
 loadQuestion();
 }
@@ -377,6 +381,15 @@ btn.classList.add('wrong');
 allBtns[qData.a].classList.add('correct'); // 顯示正確答案
 expDiv.classList.add('error');
 expTitle.textContent = "❌ 答錯了！";
+		// 記錄錯題
+		wrongAnswers.push({
+			idx: currentQuestionIndex,
+			q: qData.q,
+			o: qData.o,
+			a: qData.a,
+			exp: qData.exp,
+			user: selectedIndex
+		});
 }
 
 updateStats();
@@ -413,6 +426,31 @@ else if (finalScore >= 60) msg = "及格邊緣，建議再多複習一下繩結�
 else msg = "別氣餒，熟讀講義後再來挑戰！💪";
 
 document.getElementById('feedback-msg').textContent = msg;
+
+	// 顯示錯題區塊
+	let wrongBlock = document.getElementById('wrong-list');
+	if (!wrongBlock) {
+		wrongBlock = document.createElement('div');
+		wrongBlock.id = 'wrong-list';
+		wrongBlock.style.marginTop = '30px';
+		document.getElementById('result-screen').appendChild(wrongBlock);
+	}
+	if (wrongAnswers.length === 0) {
+		wrongBlock.innerHTML = '<h3>全部答對，沒有錯題！🎉</h3>';
+	} else {
+		let html = '<h3>答錯題目與解析：</h3>';
+		html += '<ol style="text-align:left;">';
+		wrongAnswers.forEach((item, i) => {
+			html += `<li style='margin-bottom:18px;'>
+				<div><b>Q${item.idx+1}：${item.q}</b></div>
+				<div>你的答案：<span style='color:#dc3545;'>${item.o[item.user]}</span></div>
+				<div>正確答案：<span style='color:#28a745;'>${item.o[item.a]}</span></div>
+				<div style='margin-top:4px;'><span style='color:#555;'>解析：</span>${item.exp}</div>
+			</li>`;
+		});
+		html += '</ol>';
+		wrongBlock.innerHTML = html;
+	}
 }
 
 // 啟動測驗
